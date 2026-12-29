@@ -6,13 +6,13 @@ A document that belongs to someone else, or was soft-deleted, is reported as
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.common.dates import today_for
 from app.common.enums import DocumentStatus, DocumentType
 from app.modules.auth.models import User
-from app.modules.documents.models import Document, RenewalHistory
+from app.modules.documents.models import Attachment, Document, RenewalHistory
 from app.modules.documents.schemas import (
     DocumentCreate,
     DocumentRead,
@@ -120,7 +120,7 @@ def list_documents(
 
 
 # func to fetch one live document owned by the user
-def _get_document(
+def get_owned_document(
     db: Session, user: User, document_id: uuid.UUID, *, lock: bool = False
 ) -> Document:
     """Return the ORM document or raise DocumentNotFound. `lock` takes a row lock."""
@@ -140,7 +140,7 @@ def _get_document(
 # func to fetch one document for the API
 def get_document(db: Session, user: User, document_id: uuid.UUID) -> DocumentRead:
     """Return one document with its derived status."""
-    return to_read(_get_document(db, user, document_id), today_for(user))
+    return to_read(get_owned_document(db, user, document_id), today_for(user))
 
 
 # func to create a document
@@ -163,7 +163,7 @@ def update_document(
 
     Raises DocumentNotFound or DocumentInvalid.
     """
-    document = _get_document(db, user, document_id)
+    document = get_owned_document(db, user, document_id)
     changes = data.model_dump(exclude_unset=True)
     if "vehicle_id" in changes:
         _check_vehicle(db, user, changes["vehicle_id"])
@@ -181,8 +181,10 @@ def update_document(
 # func to soft-delete a document
 def delete_document(db: Session, user: User, document_id: uuid.UUID) -> None:
     """Soft delete: stamp `deleted_at` so the row is kept but hidden everywhere."""
-    document = _get_document(db, user, document_id)
+    document = get_owned_document(db, user, document_id)
     document.deleted_at = datetime.now(UTC)
+    # Photos of papers are sensitive: remove them for good rather than keep them hidden.
+    db.execute(delete(Attachment).where(Attachment.document_id == document.id))
     db.commit()
 
 
@@ -196,7 +198,7 @@ def renew_document(
     same previous expiry. Raises DocumentNotFound, or DocumentInvalid if the
     new expiry is not later than the current one.
     """
-    document = _get_document(db, user, document_id, lock=True)
+    document = get_owned_document(db, user, document_id, lock=True)
     if data.new_expiry <= document.expiry_date:
         db.rollback()
         raise DocumentInvalid("new_expiry must be later than the current expiry date")
@@ -221,7 +223,7 @@ def list_renewals(
     db: Session, user: User, document_id: uuid.UUID
 ) -> list[RenewalHistory]:
     """Return the renewal history, newest first. Raises DocumentNotFound."""
-    document = _get_document(db, user, document_id)
+    document = get_owned_document(db, user, document_id)
     return list(
         db.scalars(
             select(RenewalHistory)
@@ -240,7 +242,7 @@ def update_renewal(
     Raises DocumentNotFound if the document is missing, deleted or not the user's, and
     RenewalNotFound if the renewal is not on that document.
     """
-    document = _get_document(db, user, document_id)
+    document = get_owned_document(db, user, document_id)
     renewal = db.scalar(
         select(RenewalHistory).where(
             RenewalHistory.id == renewal_id, RenewalHistory.document_id == document.id

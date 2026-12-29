@@ -17,6 +17,7 @@ from app.core.middleware import register_middleware
 from app.core.observability import init_sentry
 from app.modules.auth.router import router as auth_router
 from app.modules.dashboard.router import router as dashboard_router
+from app.modules.documents.attachments_router import router as attachments_router
 from app.modules.documents.router import router as documents_router
 from app.modules.jobs.router import router as jobs_router
 from app.modules.onboarding.router import router as onboarding_router
@@ -48,6 +49,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(vehicles_router)
 app.include_router(documents_router)
+app.include_router(attachments_router)
 app.include_router(dashboard_router)
 app.include_router(reports_router)
 app.include_router(onboarding_router)

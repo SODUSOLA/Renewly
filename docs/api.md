@@ -272,6 +272,22 @@ are excluded.
 Counts of the user's own live documents, vehicles and renewals (deleted documents and their renewals are not counted),
 which the web app turns into the getting-started checklist.
 
+## Document photos
+
+| Method and path | Purpose |
+|---|---|
+| `GET /documents/{id}/attachments` | List photos (`id`, `filename`, `size_bytes`, `created_at`) |
+| `POST /documents/{id}/attachments` → 201 | Upload, multipart field `file`: JPEG, PNG or WebP, 8 MB at most, 5 per document |
+| `GET /documents/{id}/attachments/{photo_id}/file` | The image, `image/jpeg`, never cached |
+| `DELETE /documents/{id}/attachments/{photo_id}` → 204 | Permanently delete |
+
+Uploads are re-encoded as JPEG (at most 2000px on the long side) with all metadata removed. `422` for a
+rejected file or a sixth photo; `404` for documents or photos that are not yours. Deleting a document
+permanently deletes its photos. Upload limit: 30 per minute per IP.
+
+Photos are stored in the database, so they count against its storage quota (a photo is typically a few
+hundred KB).
+
 ## Health
 
 | Path | Purpose |

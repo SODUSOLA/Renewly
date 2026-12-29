@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import type { Doc, DocumentStatus } from "../api/types";
+import type { DocumentStatus } from "../api/types";
 import { useDashboard, useOnboardingProgress, useVehicles } from "../api/queries";
 import { useAuth } from "../auth/AuthContext";
-import { DocumentRow } from "../components/DocumentRow";
+import { CountdownList } from "../components/Countdown";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { GettingStarted } from "../components/GettingStarted";
 import { QuickAdd } from "../components/QuickAdd";
@@ -13,13 +13,11 @@ import { Spinner } from "../components/Spinner";
 import { buildChecklist, shouldShowChecklist, shouldShowWelcome } from "../lib/onboarding";
 import { STATUS_META } from "../lib/status";
 
-const SECTIONS: { key: DocumentStatus; empty: string }[] = [
-  { key: "expired", empty: "Nothing has expired. Nice." },
-  { key: "expiring_soon", empty: "Nothing is expiring in the next 30 days." },
-  { key: "valid", empty: "No other documents yet." },
-];
+const STATUSES: DocumentStatus[] = ["expired", "expiring_soon", "valid"];
+// How many documents the dashboard counts down; the rest are behind "View all documents".
+const COUNTDOWN_LIMIT = 5;
 
-// The home screen: how many documents are in each state, and the documents themselves.
+// The home screen: how many documents are in each state, and a countdown to the next expiries.
 export function DashboardPage() {
   const { user, updateOnboarding } = useAuth();
   const dashboard = useDashboard();
@@ -47,8 +45,18 @@ export function DashboardPage() {
 
   const data = dashboard.data;
   const firstName = user?.full_name.split(" ")[0];
+  // Each group is already in expiry order, so joined they run from most overdue to furthest away.
+  const upcoming = [...data.expired, ...data.expiring_soon, ...data.valid].slice(0, COUNTDOWN_LIMIT);
   const onboarding = user?.onboarding ?? {};
   const summary = progress.data ? buildChecklist(progress.data, onboarding) : null;
+
+  const checklist = summary && shouldShowChecklist(summary, onboarding) && (
+    <GettingStarted
+      summary={summary}
+      onTour={() => setTourOpen(true)}
+      onDismiss={() => updateOnboarding({ checklist_dismissed: true }).catch(() => undefined)}
+    />
+  );
 
   // Remember that the welcome/tour has been dealt with so it is never shown again.
   function markTourDone() {
@@ -94,16 +102,10 @@ export function DashboardPage() {
         </Link>
       </div>
 
-      {summary && shouldShowChecklist(summary, onboarding) && (
-        <GettingStarted
-          summary={summary}
-          onTour={() => setTourOpen(true)}
-          onDismiss={() => updateOnboarding({ checklist_dismissed: true }).catch(() => undefined)}
-        />
-      )}
+      {data.counts.total === 0 && checklist}
 
       <section aria-label="Summary" className="stat-grid" data-tour="summary">
-        {SECTIONS.map(({ key }) => (
+        {STATUSES.map((key) => (
           <Link key={key} to={`/documents?status=${key}`} className={`stat stat-${key}`}>
             <span className="stat-number">{data.counts[key]}</span>
             <span className="stat-label">
@@ -121,28 +123,16 @@ export function DashboardPage() {
           <p className="muted small">Or <Link to="/documents?new=1">start with a blank form</Link>.</p>
         </div>
       ) : (
-        SECTIONS.map(({ key, empty }) => {
-          const docs: Doc[] = data[key];
-          // Hide an empty "valid" group; for the other two an empty state is good news.
-          if (docs.length === 0 && key === "valid") return null;
-          return (
-            <section key={key} className="group" aria-labelledby={`group-${key}`}>
-              <h2 id={`group-${key}`}>
-                {STATUS_META[key].label} <span className="count">{docs.length}</span>
-              </h2>
-              {docs.length === 0 ? (
-                <p className="muted">{empty}</p>
-              ) : (
-                <ul className="doc-list">
-                  {docs.map((doc) => (
-                    <DocumentRow key={doc.id} doc={doc} vehicles={vehicles.data} />
-                  ))}
-                </ul>
-              )}
-            </section>
-          );
-        })
+        <section className="group" aria-labelledby="countdown-title">
+          <h2 id="countdown-title">Expiry countdown</h2>
+          <CountdownList documents={upcoming} vehicles={vehicles.data} />
+          <Link className="btn btn-ghost btn-block" to="/documents">
+            View all documents ({data.counts.total})
+          </Link>
+        </section>
       )}
+      {/* Once there are documents, the countdown matters more than the checklist. */}
+      {data.counts.total > 0 && checklist}
     </>
   );
 }

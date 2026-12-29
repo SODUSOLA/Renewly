@@ -6,6 +6,7 @@ import { DEFAULT_OFFSETS, addDays, earliestReminderDate, todayIn } from "../lib/
 import { TYPE_OPTIONS } from "../lib/status";
 import { ErrorNotice } from "./ErrorNotice";
 import { Field } from "./Field";
+import { PhotoPicker } from "./PhotoPicker";
 import { ReminderCalendar } from "./ReminderCalendar";
 
 // Create/edit form for a document. It checks what it can on the client, and
@@ -27,7 +28,8 @@ export function DocumentForm({
   submitting: boolean;
   serverError: unknown;
   submitLabel: string;
-  onSubmit: (input: DocInput) => void;
+  // `photos` is only given when a new document has pictures to upload.
+  onSubmit: (input: DocInput, photos?: File[]) => void;
   onCancel: () => void;
 }) {
   const [type, setType] = useState<DocumentType>(initial?.type ?? preset?.type ?? "insurance");
@@ -46,6 +48,7 @@ export function DocumentForm({
   const [remindersTouched, setRemindersTouched] = useState(false);
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+  const [photos, setPhotos] = useState<File[]>([]);
 
   useEffect(() => {
     if (initial || remindersTouched || !expiryDate) return;
@@ -68,7 +71,7 @@ export function DocumentForm({
     setClientErrors(found);
     if (Object.keys(found).length > 0) return;
 
-    onSubmit({
+    const input: DocInput = {
       type,
       custom_type_label: type === "custom" ? customLabel.trim() : null,
       title: title.trim(),
@@ -78,7 +81,9 @@ export function DocumentForm({
       expiry_date: expiryDate,
       reminder_offsets: offsets,
       notes: notes.trim() || null,
-    });
+    };
+    if (photos.length) onSubmit(input, photos);
+    else onSubmit(input);
   }
 
   return (
@@ -134,6 +139,7 @@ export function DocumentForm({
       <Field label="Notes (optional)" error={errors.notes}>
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
       </Field>
+      {!initial && <PhotoPicker files={photos} onChange={setPhotos} />}
       <div className="actions">
         <button type="button" className="btn btn-ghost" onClick={onCancel}>
           Cancel

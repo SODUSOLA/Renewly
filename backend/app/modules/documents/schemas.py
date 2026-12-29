@@ -138,3 +138,15 @@ class RenewalRead(BaseModel):
     renewed_on: date
     cost: Decimal | None
     notes: str | None
+
+
+# class for a photo's details as returned by the API
+class AttachmentRead(BaseModel):
+    """A photo on a document (the image itself is fetched separately)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    filename: str
+    size_bytes: int
+    created_at: datetime

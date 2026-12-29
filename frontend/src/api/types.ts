@@ -148,3 +148,10 @@ export interface CostReport {
   missing_cost: MissingCost[];
   missing_cost_count: number;
 }
+
+export interface Attachment {
+  id: string;
+  filename: string;
+  size_bytes: number;
+  created_at: string;
+}

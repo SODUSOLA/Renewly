@@ -8,6 +8,7 @@ import { DocumentForm } from "../components/DocumentForm";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { Field } from "../components/Field";
 import { Modal } from "../components/Modal";
+import { Photos } from "../components/Photos";
 import { Spinner } from "../components/Spinner";
 import { StatusBadge } from "../components/StatusBadge";
 import { addYears, describeDaysLeft, formatDate, formatNaira } from "../lib/dates";
@@ -94,6 +95,8 @@ export function DocumentDetailPage() {
         </div>
       </div>
 
+      <Photos documentId={doc.id} />
+
       <section className="group" aria-labelledby="history">
         <h2 id="history">Renewal history</h2>
         {renewals.isPending ? (
@@ -154,7 +157,7 @@ export function DocumentDetailPage() {
       {dialog === "delete" && (
         <ConfirmDialog
           title="Delete this document?"
-          message={`“${doc.title}” will disappear from your list and you'll stop getting reminders for it.`}
+          message={`“${doc.title}” will disappear from your list, its photos will be permanently deleted, and you'll stop getting reminders for it.`}
           confirmLabel="Delete"
           busy={remove.isPending}
           onCancel={close}

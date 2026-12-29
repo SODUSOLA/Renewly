@@ -145,24 +145,29 @@ describe("RequireAuth", () => {
 });
 
 describe("DashboardPage", () => {
-  it("groups documents and shows counts, status labels and days left", async () => {
+  it("counts down the next expiries in order and links to all documents", async () => {
+    const doc = (id: string, days_left: number, status: string) => makeDoc({ id, title: `Doc ${id}`, days_left, status });
     signedIn({
       "GET /vehicles": () => ({ body: [] }),
       "GET /dashboard": () => ({
         body: {
           today: "2026-10-08",
-          counts: { expired: 1, expiring_soon: 1, valid: 1, total: 3 },
-          expired: [makeDoc({ id: "a", title: "Old permit", status: "expired", days_left: -3, expiry_date: "2026-10-05" })],
-          expiring_soon: [makeDoc({ id: "b", title: "Licence", status: "expiring_soon", days_left: 1, expiry_date: "2026-10-09" })],
-          valid: [makeDoc({ id: "c", title: "Insurance" })],
+          counts: { expired: 1, expiring_soon: 2, valid: 4, total: 7 },
+          expired: [doc("a", -3, "expired")],
+          expiring_soon: [doc("b", 0, "expiring_soon"), doc("c", 1, "expiring_soon")],
+          valid: [doc("d", 40, "valid"), doc("e", 50, "valid"), doc("f", 60, "valid"), doc("g", 70, "valid")],
         },
       }),
     });
     renderApp(<DashboardPage />, "/dashboard");
-    const expired = await screen.findByRole("region", { name: /expired/i });
-    expect(within(expired).getByText("Old permit")).toBeInTheDocument();
-    expect(within(expired).getByText(/expired 3 days ago/)).toBeInTheDocument();
-    expect(screen.getByText(/expires tomorrow/)).toBeInTheDocument();
+    const list = await screen.findByRole("region", { name: "Expiry countdown" });
+    const rows = within(list).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toHaveLength(5);
+    expect(rows[0]).toMatch(/^3days overdueDoc a/);
+    expect(rows[1]).toMatch(/^0expires todayDoc b/);
+    expect(rows[2]).toMatch(/^1day leftDoc c/);
+    expect(rows[4]).toContain("Doc e");
+    expect(within(list).getByRole("link", { name: "View all documents (7)" })).toHaveAttribute("href", "/documents");
     expect(screen.getByText("1 document has expired. Renew it soon.")).toBeInTheDocument();
     const summary = screen.getByRole("region", { name: "Summary" });
     expect(within(summary).getByRole("link", { name: /expired/i })).toHaveAttribute("href", "/documents?status=expired");

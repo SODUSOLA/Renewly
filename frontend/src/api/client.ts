@@ -98,7 +98,8 @@ interface RequestOptions {
   // Endpoints like login/register must not send the token or trigger the refresh flow.
   public?: boolean;
   // "text" returns the body as a string (used for CSV downloads); default is JSON.
-  as?: "json" | "text";
+  // "blob" is used for photos. A FormData body is sent as a file upload.
+  as?: "json" | "text" | "blob";
 }
 
 // One HTTP call. `credentials: "include"` makes the browser send and store the
@@ -110,7 +111,9 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
     if (value) url.searchParams.set(key, value);
   }
   const headers: Record<string, string> = {};
-  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  // For uploads the browser must set the multipart Content-Type (with its boundary) itself.
+  const upload = options.body instanceof FormData;
+  if (options.body !== undefined && !upload) headers["Content-Type"] = "application/json";
   const token = tokenStore.get();
   if (token && !options.public) headers.Authorization = `Bearer ${token}`;
 
@@ -119,7 +122,7 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
     response = await fetch(url, {
       method: options.method ?? "GET",
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: upload ? (options.body as FormData) : options.body !== undefined ? JSON.stringify(options.body) : undefined,
       credentials: "include",
     });
   } catch {
@@ -128,6 +131,7 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
 
   if (response.status === 204) return undefined as T;
   if (response.ok && options.as === "text") return (await response.text()) as T;
+  if (response.ok && options.as === "blob") return (await response.blob()) as T;
 
   let payload: unknown = null;
   try {

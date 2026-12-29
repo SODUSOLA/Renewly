@@ -21,7 +21,7 @@
   --info-bg: #eff8ff;
   --info-fg: #175cd3;
 
-  --radius: 10px;
+  --radius: 2px;
   --shadow: 0 1px 2px rgba(28, 35, 33, 0.06), 0 1px 3px rgba(28, 35, 33, 0.04);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -98,7 +98,7 @@ a:hover {
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 .sr-only {
@@ -120,7 +120,7 @@ a:hover {
   background: var(--accent);
   color: var(--accent-contrast);
   padding: 8px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   z-index: 100;
 }
 .skip-link:focus {
@@ -170,7 +170,7 @@ a:hover {
 }
 .nav a {
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--muted);
   text-decoration: none;
   font-weight: 500;
@@ -190,7 +190,7 @@ a:hover {
 }
 .account-link {
   padding: 5px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--muted);
   text-decoration: none;
   font-size: 0.875rem;
@@ -240,7 +240,7 @@ a:hover {
   font-weight: 600;
   background: var(--surface-2);
   color: var(--muted);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 1px 9px;
 }
 
@@ -252,7 +252,7 @@ a:hover {
   justify-content: center;
   gap: 6px;
   padding: 9px 16px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   border: 1px solid transparent;
   font: inherit;
   font-weight: 600;
@@ -324,7 +324,7 @@ textarea {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 input:hover,
 select:hover,
@@ -427,7 +427,7 @@ textarea:hover {
   color: var(--text);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .day-number {
@@ -502,7 +502,7 @@ textarea:hover {
   display: inline-block;
   width: 12px;
   height: 12px;
-  border-radius: 3px;
+  border-radius: var(--radius);
   vertical-align: -1px;
   border: 1px solid var(--border);
 }
@@ -548,7 +548,7 @@ textarea:hover {
   padding: 3px 4px 3px 10px;
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-size: 0.875rem;
 }
 .chip-past {
@@ -560,7 +560,7 @@ textarea:hover {
   background: transparent;
   color: inherit;
   cursor: pointer;
-  border-radius: 999px;
+  border-radius: var(--radius);
   width: 22px;
   height: 22px;
   line-height: 1;
@@ -616,7 +616,7 @@ textarea:hover {
   width: 100%;
   max-width: 34px;
   background: var(--accent);
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius);
   min-height: 0;
 }
 .chart-value,
@@ -649,7 +649,7 @@ textarea:hover {
   height: 6px;
   margin: 6px 0 4px;
   background: var(--surface-2);
-  border-radius: 999px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .share span {
@@ -879,7 +879,7 @@ legend {
   letter-spacing: 0.05em;
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 .history-item {
   display: flex;
@@ -926,7 +926,7 @@ legend {
   align-items: center;
   gap: 5px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
@@ -952,27 +952,67 @@ legend {
   z-index: 50;
   background: rgba(10, 15, 14, 0.55);
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 5vh 16px;
-  overflow-y: auto;
+  padding: 16px;
 }
+/* The dialog never grows past the screen: its header stays put and only the body scrolls. */
 .modal {
   width: 100%;
   max-width: 600px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
-  border-radius: 14px;
-  padding: 22px;
+  border-radius: var(--radius);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
 }
 .modal:focus {
   outline: none;
 }
 .modal-header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-discard {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  background: var(--soon-bg);
+  color: var(--soon-fg);
+  font-weight: 600;
+}
+.modal-discard span {
+  flex: 1;
+}
+.modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 22px 0;
+}
+.modal-body::after {
+  content: "";
+  display: block;
+  height: 18px;
+}
+/* Cancel and Save stay reachable however long the form is. */
+.modal-body form .actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 12px -22px -18px;
+  padding: 12px 22px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
 }
 
 /* ---------- auth pages ---------- */
@@ -989,7 +1029,7 @@ legend {
   max-width: 400px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 28px;
 }
@@ -1103,7 +1143,8 @@ legend {
   }
   .modal {
     max-width: none;
-    border-radius: 14px 14px 0 0;
+    max-height: 94vh;
+    max-height: 94dvh;
   }
   .page-head .btn {
     width: 100%;
@@ -1153,7 +1194,7 @@ legend {
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: var(--radius);
   background: var(--accent);
   color: var(--accent-contrast);
   display: inline-flex;
@@ -1182,7 +1223,7 @@ legend {
   display: inline-block;
   padding: 8px 14px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   text-decoration: none;
@@ -1196,6 +1237,9 @@ legend {
 
 .getting-started {
   margin-bottom: 20px;
+}
+.group + .getting-started {
+  margin-top: 32px;
 }
 .getting-started-head {
   display: flex;
@@ -1215,14 +1259,14 @@ legend {
   height: 8px;
   margin: 14px 0 6px;
   background: var(--surface-2);
-  border-radius: 999px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .progress span {
   display: block;
   height: 100%;
   background: var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius);
   transition: width 0.3s;
 }
 .progress-label {
@@ -1244,7 +1288,7 @@ legend {
   flex: none;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: var(--radius);
   border: 2px solid var(--border);
   display: inline-flex;
   align-items: center;
@@ -1279,7 +1323,7 @@ legend {
   color: var(--soon-fg);
   background: var(--soon-bg);
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius);
 }
 
 .flash {
@@ -1304,7 +1348,7 @@ legend {
 }
 .tour-spot {
   position: fixed;
-  border-radius: 10px;
+  border-radius: var(--radius);
   box-shadow: 0 0 0 9999px rgba(10, 15, 14, 0.62);
   outline: 2px solid var(--accent);
   pointer-events: none;
@@ -1316,7 +1360,7 @@ legend {
   position: fixed;
   background: var(--surface);
   color: var(--text);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 16px 18px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }
@@ -1350,4 +1394,121 @@ legend {
   .progress span {
     transition: none;
   }
+}
+
+/* ---------- expiry countdown ---------- */
+
+.countdown-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.countdown {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--valid-fg);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+}
+.countdown:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.countdown-expiring_soon {
+  border-left-color: var(--soon-fg);
+}
+.countdown-expired {
+  border-left-color: var(--expired-fg);
+}
+.countdown-days {
+  flex: none;
+  width: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.countdown-days strong {
+  font-size: 1.875rem;
+  line-height: 1.1;
+  color: var(--valid-fg);
+  font-variant-numeric: tabular-nums;
+}
+.countdown-expiring_soon .countdown-days strong {
+  color: var(--soon-fg);
+}
+.countdown-expired .countdown-days strong {
+  color: var(--expired-fg);
+}
+.countdown .doc-main {
+  flex: 1;
+}
+
+/* ---------- photos ---------- */
+
+.photo-grid {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+.photo-grid li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.photo-thumb {
+  height: 130px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-full img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.photo-add {
+  position: relative;
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px dashed var(--muted);
+  border-radius: var(--radius);
+  font-weight: 600;
+  cursor: pointer;
+}
+.photo-add:focus-within {
+  outline: 3px solid var(--focus);
+}
+.photo-add input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.photo-add-wide {
+  height: 56px;
 }

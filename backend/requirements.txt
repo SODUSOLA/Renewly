@@ -14,3 +14,5 @@ sentry-sdk>=2.20
 # Timezone database: slim Docker images ship none, and zoneinfo needs one.
 tzdata>=2024.1
 jinja2>=3.1
+pillow>=11.3
+python-multipart>=0.0.18

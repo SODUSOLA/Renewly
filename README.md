@@ -9,7 +9,8 @@ lapse.
 - Choose one email per reminder or a **single daily digest** of everything due (Settings page).
 - A guided **first-run journey**: welcome, optional tour, quick-start choices, a progress checklist, and a note of exactly when your first reminder will arrive.
 - A **spending report every six months** (January and July), a welcome email, and security emails when your password changes. Opt out of the report in Settings.
-- A dashboard groups documents as **expired / expiring soon / valid** with days left.
+- Keep **photos of the paper** with each document.
+- A dashboard counts down to each expiry and groups documents as **expired / expiring soon / valid** with days left.
 - "Mark as renewed" moves the expiry forward, keeps a renewal history and re-arms the reminders.
 
 | Part | Folder | Stack |

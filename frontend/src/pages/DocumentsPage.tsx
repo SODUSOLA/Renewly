@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import type { DocumentStatus, DocumentType } from "../api/types";
+import { uploadPhoto } from "../api/attachments";
 import { useCreateDocument, useDocuments, useVehicles } from "../api/queries";
 import { useAuth } from "../auth/AuthContext";
 import { DocumentForm } from "../components/DocumentForm";
@@ -144,11 +145,16 @@ export function DocumentsPage() {
             submitLabel="Add document"
             onCancel={closeAdd}
             preset={preset}
-            onSubmit={(input) =>
+            onSubmit={(input, photos = []) =>
               create.mutate(input, {
-                onSuccess: (doc) => {
+                onSuccess: async (doc) => {
                   closeAdd();
-                  if (user) setFlash(firstReminderMessage(doc, todayIn(user.timezone), user.timezone));
+                  const saved = user ? firstReminderMessage(doc, todayIn(user.timezone), user.timezone) : "";
+                  setFlash(saved);
+                  // The document is safe already; a failed photo upload is only mentioned.
+                  let failed = 0;
+                  for (const photo of photos) await uploadPhoto(doc.id, photo).catch(() => failed++);
+                  if (failed) setFlash(`${saved} ${failed} photo(s) didn't upload. Add them from the document's page.`);
                 },
               })
             }

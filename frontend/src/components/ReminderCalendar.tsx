@@ -187,7 +187,7 @@ export function ReminderCalendar({ issueDate, expiryDate, today, offsets, onChan
           </ul>
         )}
         {offsets.length > 0 && (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { onChange([]); setNotice({ text: "Cleared all reminders.", error: false }); }}>
+          <button type="button" className="btn btn-ghost btn-sm" data-edits onClick={() => { onChange([]); setNotice({ text: "Cleared all reminders.", error: false }); }}>
             Clear all
           </button>
         )}
