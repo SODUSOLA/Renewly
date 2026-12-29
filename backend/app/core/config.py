@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     # Public URL of the web app, used for links in emails (e.g. password reset).
     # Empty means emails carry the bare token instead of a link.
     frontend_url: str = ""
+    # Enables POST /internal/run-jobs for hosts without background workers. Empty disables it.
+    jobs_token: str = ""
     # Error tracking. Empty disables Sentry entirely.
     sentry_dsn: str = ""
     # Fraction of requests to trace for performance (0 = errors only).
@@ -84,6 +86,15 @@ class Settings(BaseSettings):
         for prefix in ("postgres://", "postgresql://"):
             if value.startswith(prefix):
                 return "postgresql+psycopg://" + value[len(prefix):]
+        return value
+
+    # func to refuse a guessable jobs token
+    @field_validator("jobs_token")
+    @classmethod
+    def jobs_token_is_long(cls, value: str) -> str:
+        """If set, the token guards an email-sending endpoint, so it must be hard to guess."""
+        if value and len(value) < 32:
+            raise ValueError("JOBS_TOKEN must be at least 32 characters")
         return value
 
     # func to refuse unsafe cookie settings

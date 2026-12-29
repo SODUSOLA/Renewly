@@ -230,3 +230,35 @@ With the real Docker image against Postgres and Redis (the same ones used for de
 - A worker consumes a `reminders.send_due_reminders` task from Redis and completes it; `beat` starts with the hourly schedule.
 
 Not verified: the Railway-side configuration, Resend delivery to a real inbox, and Sentry ingestion. Those need your accounts, hence the checklist above.
+
+## Render (free plan) with Neon
+
+Render's free plan has no background workers, so there is no Celery worker or beat. An external
+scheduler runs the jobs instead. Database: Neon (its connection string goes in `DATABASE_URL` unchanged).
+
+**Render web service:** Docker, root directory `backend`. The image runs `alembic upgrade head`
+before starting, so there is no separate migration step.
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | The Neon connection string |
+| `SECRET_KEY` | 48+ random characters |
+| `APP_ENV` | `production` |
+| `JOBS_TOKEN` | Another 48+ random characters (enables `/internal/run-jobs`) |
+| `RATE_LIMIT_BACKEND` | `memory` (one instance, so no Redis is needed) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | From Resend, with a verified domain |
+| `CORS_ORIGINS`, `FRONTEND_URL` | The Vercel URL |
+| `COOKIE_PATH` | `/api/auth` |
+| `TRUSTED_PROXY_HOPS` | Check against `client_ip` in the logs, see [Client IPs](#client-ips-and-rate-limits) |
+
+Point the `destination` in `frontend/vercel.json` at the Render URL.
+
+**Scheduler** (for example cron-job.org), two hourly jobs:
+
+1. Minute 2: `GET https://<api>.onrender.com/health`. Wakes the sleeping service (a cold start takes
+   about a minute, which can outlast a scheduler's timeout). It does not touch the database.
+2. Minute 5: `POST https://<api>.onrender.com/internal/run-jobs` with the header
+   `Authorization: Bearer <JOBS_TOKEN>`.
+
+The reply lists what each job did, for example `"reminders": {"sent": 1, ...}`. A `500` means a
+job failed; the cause is in the Render logs. Extra calls are harmless: nothing is sent twice.

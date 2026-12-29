@@ -31,4 +31,9 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 # purpose: with a wildcard allow-list it believes whatever X-Forwarded-For says, which
 # lets callers fake their IP. The app reads the header itself and only trusts the number
 # of proxies set in TRUSTED_PROXY_HOPS (see app/core/client_ip.py).
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-proxy-headers"]
+#
+# Migrations run first, so a brand-new database gets its tables even on hosts with no
+# "pre-deploy" step. It does nothing when the schema is already current, and a failed
+# migration stops the start-up instead of serving errors. Worker and beat override this
+# command, so only the API migrates.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-proxy-headers"]

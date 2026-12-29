@@ -20,6 +20,7 @@ os.environ["RATE_LIMIT_BACKEND"] = "memory"
 # and no dependence on a frontend URL that happens to be configured locally.
 os.environ["RESEND_API_KEY"] = ""
 os.environ["SENTRY_DSN"] = ""
+os.environ["JOBS_TOKEN"] = ""
 os.environ["FRONTEND_URL"] = ""
 os.environ["APP_ENV"] = "development"
 get_settings.cache_clear()
