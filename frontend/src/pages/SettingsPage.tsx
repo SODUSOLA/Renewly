@@ -5,6 +5,7 @@ import type { ReminderStyle } from "../api/types";
 import { useAuth, type ProfileChanges } from "../auth/AuthContext";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { Field } from "../components/Field";
+import { YourData } from "../components/YourData";
 import { timezoneOptions } from "../lib/timezones";
 
 const STYLES: { value: ReminderStyle; title: string; description: string }[] = [
@@ -148,6 +149,8 @@ export function SettingsPage() {
           </button>
         </div>
       </form>
+
+      <YourData />
 
       <section className="card section-gap" aria-labelledby="help-title">
         <h2 id="help-title">Getting started</h2>

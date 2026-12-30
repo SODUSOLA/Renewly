@@ -1,0 +1,5 @@
+Hi {{ full_name }},
+
+Your {{ app_name }} account and everything in it (documents, photos, vehicles and history) has been permanently removed. You won't receive any more reminders.
+
+If you didn't do this, someone else knew your password. Change it anywhere else you used it.

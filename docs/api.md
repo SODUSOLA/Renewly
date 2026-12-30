@@ -272,6 +272,20 @@ are excluded.
 Counts of the user's own live documents, vehicles and renewals (deleted documents and their renewals are not counted),
 which the web app turns into the getting-started checklist.
 
+## Your data
+
+### `GET /auth/me/export` → 200
+A ZIP (`renewly-data.zip`): `data.json` with the profile, vehicles, documents (deleted ones included, marked by
+`deleted_at`), renewals and email history, plus the photos under `photos/`. No password hash or tokens.
+Limit: 5 per hour.
+
+### `POST /auth/me/delete` → 204
+```json
+{ "password": "correct-horse" }
+```
+**Permanently** deletes the account and everything in it, clears the login cookie and emails a confirmation.
+`403` for a wrong password (limit: 5 tries per 15 minutes). It cannot be undone.
+
 ## Document photos
 
 | Method and path | Purpose |

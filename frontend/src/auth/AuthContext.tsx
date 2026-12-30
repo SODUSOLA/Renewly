@@ -9,6 +9,10 @@ interface AuthState {
   loading: boolean;
   // Set when a session ended while the user was signed in, so the login page can say why.
   sessionExpired: boolean;
+  // Set right after the user deleted their account, so the login page can confirm it.
+  accountDeleted: boolean;
+  // Permanently deletes the account; the password confirms it.
+  deleteAccount: (password: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
@@ -44,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(false);
   const channel = useRef<BroadcastChannel | null>(null);
 
   const signOut = useCallback(() => {
@@ -104,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       public: true,
     });
     tokenStore.set(access_token);
+    setAccountDeleted(false);
     setUser(await api<User>("/auth/me"));
     setSessionExpired(false);
   }, []);
@@ -135,9 +141,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await api<User>("/auth/me/onboarding", { method: "PATCH", body: changes }));
   }, []);
 
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      await api<void>("/auth/me/delete", { method: "POST", body: { password } });
+      setAccountDeleted(true);
+      signOut();
+      channel.current?.postMessage("logout");
+    },
+    [signOut],
+  );
+
   const value = useMemo(
-    () => ({ user, loading, sessionExpired, login, register, logout, updateProfile, updateOnboarding }),
-    [user, loading, sessionExpired, login, register, logout, updateProfile, updateOnboarding],
+    () => ({ user, loading, sessionExpired, accountDeleted, login, register, logout, deleteAccount, updateProfile, updateOnboarding }),
+    [user, loading, sessionExpired, accountDeleted, login, register, logout, deleteAccount, updateProfile, updateOnboarding],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

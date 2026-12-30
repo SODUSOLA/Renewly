@@ -1,5 +1,6 @@
 """HTTP endpoints for registration, login, the current user and password reset."""
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -7,7 +8,7 @@ from app.core.config import get_settings
 from app.core.errors import error_response
 from app.core.rate_limit import RateLimiter
 from app.core.security import create_access_token
-from app.modules.auth import service
+from app.modules.auth import account, service
 from app.modules.auth.cookies import (
     clear_refresh_cookie,
     read_refresh_cookie,
@@ -17,6 +18,7 @@ from app.modules.auth.cookies import (
 from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.models import User
 from app.modules.auth.schemas import (
+    DeleteAccountRequest,
     ForgotPasswordRequest,
     LoginRequest,
     MessageResponse,
@@ -28,6 +30,7 @@ from app.modules.auth.schemas import (
     UserRead,
 )
 from app.modules.notifications.service import (
+    send_account_deleted_email,
     send_password_changed_email,
     send_password_reset_email,
     send_welcome_email,
@@ -44,6 +47,9 @@ forgot_ip_limit = RateLimiter("forgot-ip", limit=5, window_seconds=3600)
 forgot_email_limit = RateLimiter("forgot-email", limit=3, window_seconds=3600)
 reset_ip_limit = RateLimiter("reset-ip", limit=10, window_seconds=3600)
 refresh_ip_limit = RateLimiter("refresh-ip", limit=60, window_seconds=60)
+# Per user: stops a stolen access token being used to guess the password, or to hammer exports.
+delete_account_limit = RateLimiter("delete-account", limit=5, window_seconds=900)
+export_limit = RateLimiter("export-data", limit=5, window_seconds=3600)
 
 
 # func: create an account. Returns 409 if the email is already registered
@@ -229,3 +235,54 @@ def reset_password(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid or expired token")
     background_tasks.add_task(send_password_changed_email, user.email, user.full_name)
     return MessageResponse(message="Password updated.")
+
+
+# func to download everything the account holds
+@router.get("/me/export")
+def export_my_data(
+    current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> StreamingResponse:
+    """A ZIP of the user's data (`data.json`) and photos."""
+    export_limit.check(str(current_user.id))
+    archive = account.build_export(db, current_user)
+
+    def chunks():
+        with archive:
+            while block := archive.read(64 * 1024):
+                yield block
+
+    return StreamingResponse(
+        chunks(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": 'attachment; filename="renewly-data.zip"',
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+# func to delete the account for good
+@router.post(
+    "/me/delete",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_trusted_origin)],
+)
+def delete_my_account(
+    body: DeleteAccountRequest,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Permanently delete the account and all its data. Needs the password again.
+
+    A wrong password is 403, not 401, so the web app does not mistake it for an expired login.
+    """
+    delete_account_limit.check(str(current_user.id))
+    try:
+        email, full_name = account.delete_account(db, current_user, body.password)
+    except account.WrongPassword:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "That password isn't right")
+    background_tasks.add_task(send_account_deleted_email, email, full_name)
+    response = Response(status_code=status.HTTP_204_NO_CONTENT, background=background_tasks)
+    clear_refresh_cookie(response)
+    return response

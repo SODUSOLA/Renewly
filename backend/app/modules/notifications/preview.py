@@ -23,6 +23,7 @@ SAMPLES: dict[str, dict] = {
     "welcome": {"full_name": "Ada Obi", "timezone": "Africa/Lagos"},
     "password_reset": {"reset_url": "https://renewly.example.com/reset-password?token=abc123", "token": "abc123", "ttl_minutes": 60},
     "password_changed": {"full_name": "Ada Obi"},
+    "account_deleted": {"full_name": "Ada Obi"},
     "expiry_reminder": {
         **_DIGEST_ITEMS[1],
         "full_name": "Ada Obi",

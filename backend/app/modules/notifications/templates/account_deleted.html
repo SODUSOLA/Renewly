@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<p style="margin: 0 0 12px;">Hi {{ full_name }},</p>
+<p style="margin: 0 0 14px; font-size: 20px; font-weight: 700;">Your account was deleted</p>
+<p style="margin: 0 0 14px;">Your {{ app_name }} account and everything in it (documents, photos, vehicles and history) has been permanently removed. You won't receive any more reminders.</p>
+<p style="margin: 0;">If you didn't do this, someone else knew your password. Change it anywhere else you used it.</p>
+{% endblock %}
+{% block footer %}This is the last email from your {{ app_name }} account.{% endblock %}

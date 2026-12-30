@@ -11,7 +11,7 @@ from app.modules.notifications.preview import sample_context, write_previews
 from app.modules.notifications.templating import TEMPLATE_DIR, available_templates, date_long, naira, render_email, when
 from tests.test_auth import USER, register
 
-EXPECTED = ["cost_report", "expiry_digest", "expiry_reminder", "password_changed", "password_reset", "welcome"]
+EXPECTED = ["account_deleted", "cost_report", "expiry_digest", "expiry_reminder", "password_changed", "password_reset", "welcome"]
 
 
 # func to give every template realistic values

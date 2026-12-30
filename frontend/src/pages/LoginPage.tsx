@@ -8,7 +8,7 @@ import { Field } from "../components/Field";
 
 // Sign in with email and password, then continue to where the visitor was headed.
 export function LoginPage() {
-  const { user, login, sessionExpired } = useAuth();
+  const { user, login, sessionExpired, accountDeleted } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? "/dashboard";
@@ -36,6 +36,11 @@ export function LoginPage() {
   const server = fieldErrors(error);
   return (
     <AuthCard title="Welcome back" subtitle="Sign in to see what's expiring.">
+      {accountDeleted && !error && (
+        <div className="notice notice-success" role="status">
+          Your account and everything in it has been deleted.
+        </div>
+      )}
       {sessionExpired && !error && (
         <div className="notice notice-info" role="status">
           Your session ended. Please sign in again.

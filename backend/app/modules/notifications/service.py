@@ -83,6 +83,18 @@ def send_password_changed_email(to_email: str, full_name: str) -> None:
     _send_safely(build_password_changed_email(to_email, full_name))
 
 
+# func to build the "your account was deleted" email
+def build_account_deleted_email(to_email: str, full_name: str) -> EmailMessage:
+    """Confirm that the account and its data are gone (template: account_deleted)."""
+    return _message(to_email, render_email("account_deleted", full_name=full_name))
+
+
+# func to send the "your account was deleted" email
+def send_account_deleted_email(to_email: str, full_name: str) -> None:
+    """Send the deletion confirmation. Never raises."""
+    _send_safely(build_account_deleted_email(to_email, full_name))
+
+
 # ---------------------------------------------------------------- reminders
 # func to render one document reminder
 def render_expiry_reminder(

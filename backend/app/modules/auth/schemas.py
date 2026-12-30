@@ -148,3 +148,10 @@ class OnboardingUpdate(BaseModel):
             if getattr(self, name) is None:
                 raise ValueError(f"{name} cannot be null")
         return self
+
+
+# class for the body of POST /auth/me/delete
+class DeleteAccountRequest(BaseModel):
+    """The password, typed again, to confirm a permanent deletion."""
+
+    password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
